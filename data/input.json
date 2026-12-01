@@ -1,0 +1,9 @@
+[
+    {"title": "Plague", "genre": "Rock", "duration": 200, "bpm": 171},
+    {"title": "Momentum", "genre": "Rock", "duration": 354, "bpm": 143},
+    {"title": "Megalovania", "genre": "Electronic", "duration": 240, "bpm": 122},
+    {"title": "Покойник", "genre": "Rock", "duration": 233, "bpm": 96},
+    {"title": "Sandstorm", "genre": "Electronic", "duration": 224, "bpm": 136},
+    {"title": "Last Chance", "genre": "metal", "duration": 194, "bpm": 135},
+    {"title": "Numb", "genre": "Rock", "duration": 187, "bpm": 110}
+]
