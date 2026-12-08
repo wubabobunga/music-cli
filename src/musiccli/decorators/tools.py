@@ -1,11 +1,14 @@
 import functools
-from typing import Callable, Any
+import logging
+from typing import Any, Callable
+
+logger = logging.getLogger("musiccli")
 
 def log_calls(func: Callable[..., Any]) -> Callable[..., Any]:
     @functools.wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         res = func(*args, **kwargs)
-        print(f"Имя: '{func.__name__}', аргументы: {args}, результат: {res}")
+        logger.debug(f"Имя: '{func.__name__}', аргументы: {args}, результат: {res}")
         return res
     return wrapper
 
@@ -22,11 +25,12 @@ def retry(times: int = 3) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         @functools.wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             err: Exception = RuntimeError("Error")
-            for _ in range(times):
+            for attempt in range(times):
                 try:
                     return func(*args, **kwargs)
                 except Exception as e:
                     err = e
+                    logger.warning(f"Попытка {attempt + 1}/{times} не удалась: {e}")
             raise err
         return wrapper
     return decorator
