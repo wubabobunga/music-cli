@@ -70,3 +70,67 @@ python3 -m unittest discover tests -v
 
 ## 10. Лицензия
 Проект распространяется под лицензией MIT (текст в файле `LICENSE`).
+
+
+## 11. Логирование
+
+Вместо `print()` в модулях теперь используется стандартный `logging` (настройка в `src/musiccli/logger.py`).
+- Логи дописываются в файл `data/app.log` (`mode="a"`).
+- По умолчанию в консоль выводятся сообщения уровня `INFO`, `WARNING` и `ERROR`.
+- Если запустить программу с флагом `-v` или `--verbose`, в консоль также выводятся сообщения уровня `DEBUG` (шаги конвейера и вызовы декоратора).
+
+## 12. Отладка
+
+Для поиска ошибок использовался отладчик в IDE (точки останова и пошаговый проход по строкам) без `print()`.
+
+### Отчёт по багам (Closure_5)
+
+| № | Где | Как проявлялся | Как нашёл в отладчике | Как исправил |
+|---|---|---|---|---|
+| 1 | `create_genre_filter` (стр. 28) | Выводил все треки, кроме нужного жанра | Поставил точку останова, увидел сравнение `!= genre` | Заменил `!=` на `==` |
+| 2 | `create_duration_filter` (стр. 36) | Пропускал все треки, даже слишком длинные | Посмотрел переменные, `t.get('length', 0)` всегда давал `0` | Поменял ключ `'length'` на `'duration'` |
+| 3 | `create_bpm_filter` (стр. 44) | Не брал треки на границах диапазона (60 и 128) | Остановился на условии, увидел строгие знаки `<` | Заменил `<` на `<=` |
+| 4 | `create_pipeline` (стр. 53) | Применял только первый и последний фильтр | Зашёл внутрь функции, увидел срез `[filters[0], filters[-1]]` | Убрал срез, пустил цикл по всему `filters` |
+| 5 | `Playlist.__init__` (стр. 105) | История одного плейлиста появлялась у другого | Посмотрел значения переменных при создании второго объекта, список `history` был общим | Поставил `history=None` по умолчанию |
+| 6 | `Playlist.__len__` (стр. 117) | Возвращал сумму секунд вместо количества треков | Зашёл в `__len__`, увидел `sum(...)` | Заменил на `return len(self._tracks)` |
+| 7 | `MusicPipeline.process` (стр. 154) | Возвращал только названия треков вместо самих словарей | Остановился перед `return`, увидел генератор со строками | Вернул просто `current` |
+
+## 13. Профилирование
+
+Для замера скорости работы использовались модули `cProfile` и `timeit`.
+
+```bash
+python3 -m cProfile -s cumulative main.py -i data/input.json --genre Rock --mode process
+```
+
+### Топ функций по времени (cProfile, 100 прогонов фильтров)
+```text
+4101 function calls in 0.001 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      100    0.000    0.000    0.001    0.000 /home/wubabobunga/git/music-cli/src/musiccli/factories/filters.py:6(genre_filter)
+     2100    0.000    0.000    0.000    0.000 {method 'get' of 'dict' objects}
+      100    0.000    0.000    0.000    0.000 /home/wubabobunga/git/music-cli/src/musiccli/factories/filters.py:18(filter_bpm)
+      100    0.000    0.000    0.000    0.000 /home/wubabobunga/git/music-cli/src/musiccli/factories/filters.py:12(duration_filter)
+     1400    0.000    0.000    0.000    0.000 {method 'lower' of 'str' objects}
+      100    0.000    0.000    0.000    0.000 /home/wubabobunga/git/music-cli/src/musiccli/factories/filters.py:17(create_bpm_filter)
+      100    0.000    0.000    0.000    0.000 /home/wubabobunga/git/music-cli/src/musiccli/factories/filters.py:5(create_genre_filter)
+      100    0.000    0.000    0.000    0.000 /home/wubabobunga/git/music-cli/src/musiccli/factories/filters.py:11(create_duration_filter)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+```
+
+### Замеры через timeit (1000 вызовов каждого фильтра)
+- `create_genre_filter`: 0.00105 сек
+- `create_duration_filter`: 0.00074 сек
+- `create_bpm_filter`: 0.00094 сек
+
+### Сравнение режимов (среднее время 1 запуска)
+- `process`: 0.0571 сек
+- `analyze`: 0.0568 сек
+- `stats`: 0.0557 сек
+
+**Что можно улучшить:**
+- Основное время уходит на запуск Python и чтение/запись JSON-файла, а сами фильтры отрабатывают за доли миллисекунды.
+- В `create_genre_filter` можно вынести `genre.lower()` из цикла, чтобы не переводить строку в нижний регистр на каждом треке заново.
