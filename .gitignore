@@ -9,3 +9,7 @@ data/app.log
 
 *.prof
 *.out
+
+.coverage
+htmlcov/
+.pytest_cache/
