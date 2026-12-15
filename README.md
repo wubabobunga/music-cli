@@ -134,3 +134,43 @@ python3 -m cProfile -s cumulative main.py -i data/input.json --genre Rock --mode
 **Что можно улучшить:**
 - Основное время уходит на запуск Python и чтение/запись JSON-файла, а сами фильтры отрабатывают за доли миллисекунды.
 - В `create_genre_filter` можно вынести `genre.lower()` из цикла, чтобы не переводить строку в нижний регистр на каждом треке заново.
+
+## 14. Тестирование
+
+Для проверки работы модулей используются автотесты на `pytest` (25 тестов в папке `tests/`). Проверяются фабрики фильтров, декораторы, классы `Playlist` и `MusicPipeline`, а также граничные случаи и обработка ошибок.
+
+Запуск всех тестов:
+```bash
+pytest tests/ -v
+```
+
+## 15. Покрытие кода
+
+Замер покрытия выполнен с помощью `coverage`:
+```bash
+python3 -m coverage run --source=src/musiccli -m pytest tests/ -v
+python3 -m coverage report
+```
+
+**Результат `coverage report`:**
+```text
+Name                                    Stmts   Miss  Cover
+-----------------------------------------------------------
+src/musiccli/__init__.py                    5      0   100%
+src/musiccli/analyzers/__init__.py          2      0   100%
+src/musiccli/analyzers/playlist.py         24      0   100%
+src/musiccli/decorators/__init__.py         2      0   100%
+src/musiccli/decorators/tools.py           32      0   100%
+src/musiccli/factories/__init__.py          2      0   100%
+src/musiccli/factories/filters.py          26      0   100%
+src/musiccli/logger.py                     19     16    16%
+src/musiccli/pipeline/__init__.py           2      0   100%
+src/musiccli/pipeline/processor.py         20      0   100%
+-----------------------------------------------------------
+TOTAL                                     134     16    88%
+```
+
+**Анализ покрытия:**
+* Общее покрытие пакета составило **88%** (при норме от 70%).
+* Все основные модули (фильтры, декораторы, плейлист и конвейер) покрыты на **100%**.
+* Самое низкое покрытие у модуля `logger.py` (**16%**), так как в юнит-тестах проверялась только логика обработки данных без запуска CLI и создания файла логов через `setup_logging()`.
